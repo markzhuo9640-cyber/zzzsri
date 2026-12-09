@@ -1,0 +1,30 @@
+{
+  "name": "flight-hunter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "100% free & open-source flight deal hunter: cloud funnel on GitHub Actions + static PWA + OpenHanako local plugin",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/core",
+    "typecheck": "tsc --noEmit -p packages/core/tsconfig.json && tsc --noEmit -p apps/cloud-runner/tsconfig.json && tsc --noEmit -p apps/pwa-web/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "plugin:build": "node scripts/build-plugin.mjs",
+    "plugin:package": "node scripts/build-plugin.mjs && node scripts/package-plugin.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0",
+    "yaml": "^2.9.1"
+  }
+}

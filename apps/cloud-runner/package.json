@@ -1,0 +1,18 @@
+{
+  "name": "@flight-hunter/cloud-runner",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "description": "GitHub Actions funnel runner: 3-layer deal scan, zero-bloat storage, daily digest push, orphan gh-pages publish",
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "full": "node dist/run-full.js",
+    "incremental": "node dist/run-incremental.js",
+    "push": "node dist/push.js",
+    "publish": "node dist/publish.js"
+  },
+  "dependencies": {
+    "@flight-hunter/core": "1.0.0"
+  }
+}

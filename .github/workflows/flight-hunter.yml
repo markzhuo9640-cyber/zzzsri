@@ -1,0 +1,119 @@
+name: flight-hunter
+
+on:
+  schedule:
+    - cron: "0 22 * * *"    # 北京 06:00 全量漏斗抓取 + 发布
+    - cron: "30 23 * * *"   # 北京 07:30 日报推送（08:00 前送达）
+    - cron: "30 9 * * *"    # 北京 17:30 轻量增量巡检
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "运行模式"
+        type: choice
+        options: [full, incremental, push, publish-only]
+        default: full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: flight-hunter
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install & build
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build -w packages/core
+          npm run build -w apps/cloud-runner
+
+      - name: Decide mode
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ github.event.schedule }}" in
+              "0 22 * * *")  echo "mode=full" >> "$GITHUB_OUTPUT" ;;
+              "30 23 * * *") echo "mode=push" >> "$GITHUB_OUTPUT" ;;
+              "30 9 * * *")  echo "mode=incremental" >> "$GITHUB_OUTPUT" ;;
+              *) echo "mode=full" >> "$GITHUB_OUTPUT" ;;
+            esac
+          fi
+
+      - name: Restore previous gh-pages data (last-good snapshot)
+        run: |
+          mkdir -p .prev
+          if git fetch origin gh-pages --depth=1 2>/dev/null; then
+            git archive FETCH_HEAD | tar -x -C .prev
+            echo "restored $(ls .prev | wc -l) files from gh-pages"
+          else
+            echo "no gh-pages yet — first run"
+          fi
+
+      - name: Full funnel run (RPC <= 60)
+        if: steps.mode.outputs.mode == 'full'
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          PAGES_OWNER: ${{ github.repository_owner }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+        run: node apps/cloud-runner/dist/run-full.js --prev .prev --out output
+
+      - name: Incremental run (RPC <= 20)
+        if: steps.mode.outputs.mode == 'incremental'
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          PAGES_OWNER: ${{ github.repository_owner }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+        run: node apps/cloud-runner/dist/run-incremental.js --prev .prev --out output
+
+      - name: Build PWA (if present)
+        if: steps.mode.outputs.mode == 'full' || steps.mode.outputs.mode == 'incremental'
+        run: |
+          if [ -f apps/pwa-web/package.json ]; then
+            npm run build -w apps/pwa-web
+          else
+            echo "pwa-web not built yet (phase 4) — data-only publish"
+          fi
+
+      - name: Publish gh-pages (orphan single commit, force)
+        if: steps.mode.outputs.mode == 'full' || steps.mode.outputs.mode == 'incremental' || steps.mode.outputs.mode == 'publish-only'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "publish-only" ]; then
+            cp -r .prev output
+          fi
+          node apps/cloud-runner/dist/publish.js --dir output
+
+      - name: Push daily digest (08:00 Beijing deadline)
+        if: steps.mode.outputs.mode == 'push'
+        env:
+          WECOM_WEBHOOK: ${{ secrets.WECOM_WEBHOOK }}
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_SECRET: ${{ secrets.FEISHU_SECRET }}
+          DINGTALK_WEBHOOK: ${{ secrets.DINGTALK_WEBHOOK }}
+          DINGTALK_SECRET: ${{ secrets.DINGTALK_SECRET }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: node apps/cloud-runner/dist/push.js --digest .prev/digest_latest.json

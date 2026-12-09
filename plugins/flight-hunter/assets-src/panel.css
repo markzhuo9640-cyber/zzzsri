@@ -1,0 +1,36 @@
+:root {
+  --fh-bg: var(--hana-bg, #f6f7fb);
+  --fh-card: var(--hana-card, #fff);
+  --fh-text: var(--hana-text, #1c1e26);
+  --fh-muted: var(--hana-muted, #6b7280);
+  --fh-line: var(--hana-line, #e5e7eb);
+  --fh-brand: var(--hana-primary, #4f46e5);
+  --fh-god: #dc2626;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "PingFang SC", sans-serif; background: var(--fh-bg); color: var(--fh-text); }
+#app { max-width: 720px; margin: 0 auto; padding: 12px; }
+header { display: flex; align-items: center; gap: 10px; }
+header h1 { font-size: 17px; margin: 0; flex: 1; }
+#updated { font-size: 12px; color: var(--fh-muted); }
+#refresh { border: 1px solid var(--fh-line); background: var(--fh-card); color: var(--fh-text); border-radius: 8px; width: 30px; height: 30px; cursor: pointer; }
+#chips { display: flex; gap: 6px; overflow-x: auto; margin: 10px 0; }
+.chip { flex: 0 0 auto; border: 1px solid var(--fh-line); background: var(--fh-card); color: var(--fh-muted); border-radius: 999px; padding: 5px 12px; font-size: 12px; cursor: pointer; }
+.chip.active { background: var(--fh-brand); color: #fff; border-color: var(--fh-brand); }
+.card { background: var(--fh-card); border: 1px solid var(--fh-line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.card.god { border-color: var(--fh-god); }
+.head { display: flex; justify-content: space-between; align-items: baseline; }
+.price { font-weight: 800; color: var(--fh-brand); }
+.card.god .price { color: var(--fh-god); }
+.badges { margin: 6px 0; display: flex; gap: 4px; flex-wrap: wrap; }
+.b { font-size: 11px; border-radius: 999px; padding: 1px 8px; background: color-mix(in srgb, var(--fh-brand) 12%, transparent); color: var(--fh-brand); }
+.b.god { background: #fef2f2; color: var(--fh-god); font-weight: 700; }
+.b.pto { background: #ecfdf5; color: #059669; }
+.b.stale { background: #fffbeb; color: #d97706; }
+.b.region { background: transparent; border: 1px solid var(--fh-line); color: var(--fh-muted); }
+.leg { font-size: 12px; margin: 2px 0; }
+.leg i { color: var(--fh-muted); font-style: normal; font-size: 11px; }
+.links { display: flex; gap: 6px; margin-top: 6px; }
+.links button { font-size: 11px; border: 1px solid var(--fh-line); background: transparent; color: var(--fh-brand); border-radius: 6px; padding: 3px 9px; cursor: pointer; }
+.empty { text-align: center; color: var(--fh-muted); font-size: 13px; padding: 30px 0; }
+footer { font-size: 11px; color: var(--fh-muted); text-align: center; margin-top: 14px; }

@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-09T06:00:00+08:00",
+  "run": {
+    "mode": "full",
+    "runId": "sample",
+    "rpcUsed": 58,
+    "rpcBudget": 60,
+    "breaker": { "tripped": false, "trippedRoutes": [], "note": "" }
+  },
+  "origins": ["PVG", "SHA"],
+  "deals": [
+    {
+      "id": "PVG-NRT-2026-12-18-2026-12-21-rt",
+      "region": "jp_kr_hk_mo_tw",
+      "tripType": "round-trip",
+      "origin": "PVG",
+      "destination": "NRT",
+      "destinationCity": "东京",
+      "legs": [
+        { "date": "2026-12-18", "from": "PVG", "to": "NRT", "depart": "18:25", "arrive": "22:10", "arriveDate": "2026-12-18", "airline": "9C", "stops": 0, "durationMin": 165 },
+        { "date": "2026-12-20", "from": "NRT", "to": "PVG", "depart": "23:30", "arrive": "07:10", "arriveDate": "2026-12-21", "airline": "9C", "stops": 0, "durationMin": 220, "timesReference": true }
+      ],
+      "price": { "total": 1280, "currency": "CNY", "taxIncluded": true },
+      "baseline": { "avg30d": 2100, "discountPct": 39, "isGodPrice": false, "godLine": 1200, "godTrigger": null },
+      "window": { "kind": "weekend", "holidayId": null },
+      "pto": { "days": 0, "totalDaysOff": 4, "label": "请0休4" },
+      "score": 78,
+      "source": "google-rpc",
+      "verifiedAt": "2026-12-09T06:00:00+08:00",
+      "stale": false,
+      "links": {
+        "google": "https://www.google.com/travel/flights",
+        "ctrip": "https://flights.ctrip.com/online/list/round-pvg-nrt?depdate=2026-12-18&arrdate=2026-12-21",
+        "qunar": "https://flight.qunar.com/",
+        "skyscanner": "https://www.skyscanner.net/transport/flights/pvg/nrt/261218/261221/"
+      }
+    },
+    {
+      "id": "SHA-CAN-2026-12-18-2026-12-21-rt",
+      "region": "domestic",
+      "tripType": "round-trip",
+      "origin": "SHA",
+      "destination": "CAN",
+      "destinationCity": "广州",
+      "legs": [
+        { "date": "2026-12-18", "from": "SHA", "to": "CAN", "depart": "19:30", "arrive": "22:00", "arriveDate": "2026-12-18", "airline": "9C", "stops": 0, "durationMin": 150 },
+        { "date": "2026-12-20", "from": "CAN", "to": "SHA", "depart": "16:00", "arrive": "18:20", "arriveDate": "2026-12-20", "airline": "9C", "stops": 0, "durationMin": 140 }
+      ],
+      "price": { "total": 680, "currency": "CNY", "taxIncluded": true },
+      "baseline": { "avg30d": 1200, "discountPct": 43, "isGodPrice": true, "godLine": 800, "godTrigger": "below-line" },
+      "window": { "kind": "weekend", "holidayId": null },
+      "pto": { "days": 0, "totalDaysOff": 3, "label": "请0休3" },
+      "score": 92,
+      "source": "google-rpc",
+      "verifiedAt": "2026-12-09T06:00:00+08:00",
+      "stale": false,
+      "links": {
+        "google": "https://www.google.com/travel/flights",
+        "ctrip": "https://flights.ctrip.com/online/list/round-sha-can?depdate=2026-12-18&arrdate=2026-12-21",
+        "qunar": "https://flight.qunar.com/",
+        "skyscanner": "https://www.skyscanner.net/transport/flights/sha/can/261218/261221/",
+        "spring": "https://www.ch.com/"
+      }
+    },
+    {
+      "id": "PVG-BKK-2027-01-01-2027-01-05-rt",
+      "region": "sea",
+      "tripType": "round-trip",
+      "origin": "PVG",
+      "destination": "BKK",
+      "destinationCity": "曼谷",
+      "legs": [
+        { "date": "2027-01-01", "from": "PVG", "to": "BKK", "depart": "08:00", "arrive": "12:30", "arriveDate": "2027-01-01", "airline": "MU", "stops": 0, "durationMin": 270 },
+        { "date": "2027-01-05", "from": "BKK", "to": "PVG", "depart": "15:00", "arrive": "21:00", "arriveDate": "2027-01-05", "airline": "MU", "stops": 0, "durationMin": 240 }
+      ],
+      "price": { "total": 1100, "currency": "CNY", "taxIncluded": true },
+      "baseline": { "avg30d": 2400, "discountPct": 54, "isGodPrice": true, "godLine": 1500, "godTrigger": "discount>=45" },
+      "window": { "kind": "god-exception", "holidayId": "newyear-2027" },
+      "pto": { "days": 4, "totalDaysOff": 5, "label": "请4休5" },
+      "score": 95,
+      "source": "google-rpc",
+      "verifiedAt": "2026-12-09T06:00:00+08:00",
+      "stale": false,
+      "links": {
+        "google": "https://www.google.com/travel/flights",
+        "ctrip": "https://flights.ctrip.com/online/list/round-pvg-bkk?depdate=2027-01-01&arrdate=2027-01-05",
+        "qunar": "https://flight.qunar.com/",
+        "skyscanner": "https://www.skyscanner.net/transport/flights/pvg/bkk/270101/270105/"
+      }
+    }
+  ],
+  "summary": {
+    "total": 3,
+    "byRegion": { "domestic": 1, "jp_kr_hk_mo_tw": 1, "sea": 1, "anz": 0, "eu_us": 0 },
+    "godPriceCount": 2
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "year": 2027,
+  "estimated": true,
+  "_note": "预估版：国务院 2027 年节假日调休安排尚未公布（惯例于 2026 年底公布）。本文件仅含法定节日日期与自然周末；公布后请用 holidays-2027.override.json 覆盖（type 可为 holiday/weekend/workday/workday-adjusted），override 会把 estimated 置为 false。",
+  "days": {
+    "2027-01-01": { "type": "holiday", "name": "元旦" },
+    "2027-02-05": { "type": "holiday", "name": "春节除夕" },
+    "2027-02-06": { "type": "holiday", "name": "春节初一" },
+    "2027-02-07": { "type": "holiday", "name": "春节初二" },
+    "2027-02-08": { "type": "holiday", "name": "春节初三" },
+    "2027-04-05": { "type": "holiday", "name": "清明" },
+    "2027-05-01": { "type": "holiday", "name": "劳动节" },
+    "2027-05-02": { "type": "holiday", "name": "劳动节" },
+    "2027-06-09": { "type": "holiday", "name": "端午" },
+    "2027-09-15": { "type": "holiday", "name": "中秋" },
+    "2027-10-01": { "type": "holiday", "name": "国庆节" },
+    "2027-10-02": { "type": "holiday", "name": "国庆节" },
+    "2027-10-03": { "type": "holiday", "name": "国庆节" }
+  },
+  "festivals": [
+    { "id": "newyear-2027", "name": "元旦", "start": "2027-01-01", "end": "2027-01-03" },
+    { "id": "spring-festival-2027", "name": "春节", "start": "2027-02-05", "end": "2027-02-08" },
+    { "id": "qingming-2027", "name": "清明", "start": "2027-04-03", "end": "2027-04-05" },
+    { "id": "labor-2027", "name": "劳动节", "start": "2027-05-01", "end": "2027-05-05" },
+    { "id": "dragonboat-2027", "name": "端午", "start": "2027-06-09", "end": "2027-06-09" },
+    { "id": "midautumn-2027", "name": "中秋", "start": "2027-09-15", "end": "2027-09-15" },
+    { "id": "national-2027", "name": "国庆", "start": "2027-10-01", "end": "2027-10-07" }
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.log
+.tools/
+apps/pwa-web/dist/
+plugins/flight-hunter/lib/core.bundle.mjs
+plugins/flight-hunter/assets/
+output/
+.prev/
+output-plugin/
+dist-plugin/

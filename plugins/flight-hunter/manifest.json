@@ -1,0 +1,79 @@
+{
+  "manifestVersion": 1,
+  "id": "flight-hunter",
+  "name": "Flight Hunter 特价机票",
+  "version": "1.0.0",
+  "description": "上海出发特价机票：云端 GitHub Actions 每日抓取 + 本地即时查票/验价。周末特种兵、节假日拼假、破格神价、多程开口程拼票。零后台常驻，缓存硬上限 5MB。",
+  "minAppVersion": "0.450.0",
+  "trust": "full-access",
+  "activationEvents": ["onStartup", "onToolCall", "onPageOpen"],
+  "capabilities": ["network.fetch"],
+  "network": {
+    "allowedHosts": ["*.github.io", "www.google.com", "api.travelpayouts.com", "127.0.0.1"],
+    "methods": ["GET", "POST"],
+    "allowLocalhost": true,
+    "defaultTimeoutMs": 15000,
+    "maxResponseBytes": 4194304
+  },
+  "ui": {
+    "hostCapabilities": ["external.open"]
+  },
+  "contributes": {
+    "configuration": {
+      "properties": {
+        "pagesBaseUrl": {
+          "type": "string",
+          "default": "https://example.github.io/flight-hunter",
+          "title": "云端数据地址（GitHub Pages）",
+          "description": "你的 flight-hunter gh-pages 地址，如 https://<用户名>.github.io/flight-hunter",
+          "ui": { "control": "text" }
+        },
+        "proxyUrl": {
+          "type": "string",
+          "default": "",
+          "title": "代理地址（本地直连 Google 失败时填写）",
+          "description": "支持 http:// https:// socks5://，例如 http://127.0.0.1:7890。仅 Google Flights 请求走代理，其余流量不受影响。",
+          "sensitive": true,
+          "ui": { "control": "password" }
+        },
+        "travelpayoutsToken": {
+          "type": "string",
+          "default": "",
+          "title": "Travelpayouts Token（可选，缓存低价矩阵）",
+          "sensitive": true,
+          "ui": { "control": "password" }
+        },
+        "webhookUrl": {
+          "type": "string",
+          "default": "",
+          "title": "测试推送 Webhook（可选）",
+          "sensitive": true,
+          "ui": { "control": "password" }
+        },
+        "weekendRelaxedSaturday": {
+          "type": "boolean",
+          "default": false,
+          "title": "周末去程放宽至周六 08:00 前",
+          "ui": { "control": "switch" }
+        },
+        "cacheMaxMB": {
+          "type": "number",
+          "default": 5,
+          "title": "本地缓存上限（MB，硬上限 5）",
+          "ui": { "control": "number" }
+        },
+        "cacheTtlHours": {
+          "type": "number",
+          "default": 24,
+          "title": "查询缓存保留时长（小时）",
+          "ui": { "control": "number" }
+        }
+      }
+    },
+    "page": {
+      "title": { "zh": "特价机票", "en": "Flight Hunter" },
+      "route": "/dashboard",
+      "icon": "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5'><path d='M2 12l19-8-4 18-6-6-3 4-1-6z'/><path d='M21 4L11 14'/></svg>"
+    }
+  }
+}

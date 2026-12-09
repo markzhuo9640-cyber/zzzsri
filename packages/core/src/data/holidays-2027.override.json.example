@@ -1,0 +1,9 @@
+{
+  "_note": "示例：官方 2027 调休公布后，复制本文件为 holidays-2027.override.json 并按官方安排填写。days 中的条目覆盖预置同名日期；estimated 置 false。workday-adjusted = 周末补班。",
+  "year": 2027,
+  "estimated": false,
+  "days": {
+    "2027-02-14": { "type": "workday-adjusted", "name": "春节调休补班(示例)" }
+  },
+  "festivals": []
+}

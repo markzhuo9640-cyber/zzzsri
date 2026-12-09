@@ -1,0 +1,21 @@
+{
+  "name": "@flight-hunter/core",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Shared core: Google Flights RPC engine, Aviasales cache adapter, holiday/PTO engine, weekend filter, multi-city combiner, scoring, digest, storage",
+  "license": "MIT",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
+    "./data/*": "./src/data/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').cpSync('src/data','dist/data',{recursive:true})\""
+  },
+  "dependencies": {
+    "fast-flights-ts": "4.1.0",
+    "socks": "^2.8.3",
+    "undici": "^7.0.0"
+  }
+}
