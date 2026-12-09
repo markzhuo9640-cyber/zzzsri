@@ -41,7 +41,8 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
   const today = beijingDate(now);
   const prev = loadPrev(opts.prevDir);
   const owner = process.env.PAGES_OWNER ?? process.env.GITHUB_REPOSITORY_OWNER ?? "your-name";
-  const pwaUrl = opts.pwaUrl ?? `https://${owner}.github.io/flight-hunter/`;
+  const repoName = (process.env.GITHUB_REPOSITORY ?? "").split("/")[1] || "flight-hunter";
+  const pwaUrl = opts.pwaUrl ?? `https://${owner}.github.io/${repoName}/`;
 
   let deals: Deal[];
   let rpcUsed = 0;
