@@ -78,6 +78,8 @@ export interface FunnelOptions {
   exploreFetch?: typeof fetchExplore;
   domesticFetch?: typeof fetchDomesticCalendar;
   promoFetch?: typeof fetchPromoAlerts;
+  /** pinned route+window combos always included (e.g. Italy June 2027) */
+  focus?: Array<{ origin: string; destination: string; departDate: string; returnDate: string }>;
   log?: (msg: string) => void;
 }
 
@@ -359,8 +361,15 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
   // ---- Layer 2: selection ----
   const reserveSpecials = mode === "full" ? Math.min(8, Math.floor(budget / 3)) : 0;
   const rtSlots = Math.max(0, Math.floor((budget - reserveSpecials) / 2));
-  const selected = selectCandidates(candidates, rtSlots, opts.history);
-  log(`L2 selected ${selected.length} round-trip candidates (RPC budget ${budget})`);
+  const focusCands: Candidate[] = (opts.focus ?? []).map((f) => ({
+    kind: "weekend" as const, origin: f.origin, destination: f.destination,
+    departDate: f.departDate, returnDate: f.returnDate, region: regionOf(f.destination), rank: 0,
+  }));
+  const focusKeys = new Set(focusCands.map((c) => `${c.origin}-${c.destination}-${c.departDate}-${c.returnDate}`));
+  const rest = selectCandidates(candidates, Math.max(0, rtSlots - focusCands.length), opts.history)
+    .filter((c) => !focusKeys.has(`${c.origin}-${c.destination}-${c.departDate}-${c.returnDate}`));
+  const selected = [...focusCands, ...rest];
+  log(`L2 selected ${selected.length} round-trip candidates (RPC budget ${budget}, focus ${focusCands.length})`);
 
   // ---- Layer 3: precise RPC ----
   const deals: Deal[] = [];

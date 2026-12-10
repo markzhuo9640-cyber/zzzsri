@@ -29,6 +29,18 @@ import { REGIONS } from "@flight-hunter/core";
 import { beijingDate, runFunnel } from "./funnel.js";
 import { emptyHistory, loadPrev, parseCliArgs, readJson, writeJson } from "./io.js";
 
+function parseFocus(raw?: string): Array<{ origin: string; destination: string; departDate: string; returnDate: string }> | undefined {
+  if (!raw) return undefined;
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return undefined;
+    const ok = arr.filter((x) => x && x.origin && x.destination && x.departDate && x.returnDate);
+    return ok.length ? ok : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface RunOptions {
   mode: "full" | "incremental";
   prevDir: string;
@@ -73,6 +85,7 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
       serpapiQuota: readJson<SerpApiQuotaState>(path.join(opts.prevDir, "serpapi-quota.json")) ?? undefined,
       domesticEnable: process.env.DOMESTIC_LOWFARE_ENABLE !== "false",
       promoEnable: process.env.PROMO_RSS_ENABLE !== "false",
+      focus: parseFocus(process.env.FOCUS),
       log: (m) => console.log(`[funnel] ${m}`),
     });
     deals = result.deals;

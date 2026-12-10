@@ -71,6 +71,7 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           DOMESTIC_LOWFARE_ENABLE: ${{ vars.DOMESTIC_LOWFARE_ENABLE }}
           PROMO_RSS_ENABLE: ${{ vars.PROMO_RSS_ENABLE }}
+          FOCUS: ${{ vars.FOCUS }}
           PAGES_OWNER: ${{ github.repository_owner }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
         run: node apps/cloud-runner/dist/run-full.js --prev .prev --out output
@@ -82,6 +83,7 @@ jobs:
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           DOMESTIC_LOWFARE_ENABLE: ${{ vars.DOMESTIC_LOWFARE_ENABLE }}
           PROMO_RSS_ENABLE: ${{ vars.PROMO_RSS_ENABLE }}
+          FOCUS: ${{ vars.FOCUS }}
           PAGES_OWNER: ${{ github.repository_owner }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
         run: node apps/cloud-runner/dist/run-incremental.js --prev .prev --out output
