@@ -8,6 +8,8 @@ import type { PromoAlert, Region } from "../types.js";
 export const PROMO_FEEDS = [
   { name: "SecretFlying", url: "https://www.secretflying.com/feed/" },
   { name: "Fly4Free", url: "https://www.fly4free.com/feed/" },
+  { name: "ThePointsGuy", url: "https://thepointsguy.com/feed/" },
+  { name: "FlyerTalk", url: "https://www.flyertalk.com/forum/external.php?type=RSS2&forumids=373" },
 ];
 
 export const PROMO_KEYWORDS = ["shanghai", "pvg", "sha", "china", "asia"];
