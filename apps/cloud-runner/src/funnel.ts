@@ -32,6 +32,14 @@ import {
   searchWithCompleteTimes,
   sortDeals,
   upcomingWeekends,
+  attachCoarseQuotes,
+  fetchExplore,
+  quotaAllows,
+  quotaConsume,
+  emptyQuota,
+  fetchDomesticCalendar,
+  DOMESTIC_MAX_CALLS_PER_RUN,
+  fetchPromoAlerts,
   type CoarseCandidate,
   type Deal,
   type HolidayCalendar,
@@ -40,6 +48,9 @@ import {
   type Region,
   type SearchRequest,
   type WeekendRules,
+  type SourceStatus,
+  type PromoAlert,
+  type SerpApiQuotaState,
 } from "@flight-hunter/core";
 import { REGIONS, SHANGHAI_ORIGINS } from "@flight-hunter/core";
 
@@ -60,6 +71,13 @@ export interface FunnelOptions {
   search?: typeof searchWithCompleteTimes;
   coarseFetch?: typeof fetchPricesForDates;
   gate?: RequestGate;
+  serpapiKey?: string;
+  serpapiQuota?: SerpApiQuotaState;
+  domesticEnable?: boolean;
+  promoEnable?: boolean;
+  exploreFetch?: typeof fetchExplore;
+  domesticFetch?: typeof fetchDomesticCalendar;
+  promoFetch?: typeof fetchPromoAlerts;
   log?: (msg: string) => void;
 }
 
@@ -73,6 +91,9 @@ export interface FunnelResult {
   coarseCalls: number;
   candidateCount: number;
   selectedCount: number;
+  sources: SourceStatus[];
+  promoAlerts: PromoAlert[];
+  serpapiQuota: SerpApiQuotaState;
 }
 
 interface Candidate {
@@ -233,6 +254,11 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
   const engineDeps = { quota, gate, breaker, proxyUrl: opts.proxyUrl, timeoutMs: 20_000 };
   const enrichCtx = { calendar, history: opts.history, godLines, weekendRules };
 
+  const coarseAll: CoarseCandidate[] = [];
+  const sources: SourceStatus[] = [];
+  let serpapiQuota = opts.serpapiQuota ?? emptyQuota(now);
+  let promoAlerts: PromoAlert[] = [];
+
   const candidates = generateCandidates({ now, mode, origins, calendar, weekendRules });
   log(`L1/L2 candidates: ${candidates.length}`);
 
@@ -253,6 +279,7 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
           { token: opts.token, currency: "cny" },
         );
         coarseCalls++;
+        coarseAll.push(...rows);
         const min = rows.length ? Math.min(...rows.map((r) => r.price)) : undefined;
         if (min !== undefined) {
           for (const c of candidates) {
@@ -267,6 +294,66 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
     log(`L1 coarse calls: ${coarseCalls}`);
   } else {
     log("L1 coarse skipped (no TRAVELPAYOUTS_TOKEN) — priority pool rotation only");
+  }
+
+  // ---- Source 1: SerpApi Explore (broad discovery, quota-guarded, optional) ----
+  const exploreFetch = opts.exploreFetch ?? fetchExplore;
+  if (opts.serpapiKey && quotaAllows(serpapiQuota, now)) {
+    let hits = 0;
+    let tripped = false;
+    for (const region of REGIONS) {
+      if (!quotaAllows(serpapiQuota, now)) break;
+      try {
+        const rows = await exploreFetch({ origin: origins[0]!, region, timePeriod: "next_weekend" }, { key: opts.serpapiKey });
+        serpapiQuota = quotaConsume(serpapiQuota, now);
+        hits += rows.length;
+        coarseAll.push(...rows);
+        const [w] = upcomingWeekends(beijingNow(now), 1);
+        for (const r of rows) {
+          if (w) candidates.push({ kind: "weekend", origin: r.origin, destination: r.destination, departDate: w.friday, returnDate: w.monday, region: r.region, rank: 0 });
+        }
+      } catch (err) {
+        serpapiQuota = quotaConsume(serpapiQuota, now);
+        tripped = (err as any)?.status === 429 || (err as any)?.status === 403;
+        log(`serpapi explore ${region} failed: ${(err as Error).message}`);
+      }
+    }
+    sources.push({ id: "serpapi-explore", name: "SerpApi Explore", last_fetch_at: now.toISOString(), hits, tripped, degraded: false, quota_used: serpapiQuota.monthUsed, quota_budget: 250 });
+  } else {
+    sources.push({ id: "serpapi-explore", name: "SerpApi Explore", last_fetch_at: null, hits: 0, tripped: false, degraded: true, note: opts.serpapiKey ? "quota exhausted" : "no SERPAPI_KEY" });
+  }
+
+  // ---- Source 3: domestic low-fare calendar (gentle, optional) ----
+  const domesticFetch = opts.domesticFetch ?? fetchDomesticCalendar;
+  if (opts.domesticEnable !== false) {
+    let hits = 0;
+    let calls = 0;
+    let tripped = false;
+    const domesticCities = poolForDay(beijingNow(now).getUTCDay()).filter((c) => c.region === "domestic");
+    for (const city of domesticCities) {
+      if (calls >= DOMESTIC_MAX_CALLS_PER_RUN) break;
+      try {
+        const rows = await domesticFetch({ origin: origins[0]!, destination: city.code }, { enabled: true });
+        calls++;
+        hits += rows.length;
+        coarseAll.push(...rows);
+      } catch (err) {
+        calls++;
+        if ((err as any)?.status === 403 || (err as any)?.status === 429) { tripped = true; break; }
+      }
+    }
+    sources.push({ id: "domestic-lowfare", name: "国内低价日历", last_fetch_at: now.toISOString(), hits, tripped, degraded: false });
+  } else {
+    sources.push({ id: "domestic-lowfare", name: "国内低价日历", last_fetch_at: null, hits: 0, tripped: false, degraded: true, note: "disabled" });
+  }
+
+  // ---- Source 4: promo / bug-fare RSS ----
+  const promoFetch = opts.promoFetch ?? fetchPromoAlerts;
+  try {
+    promoAlerts = await promoFetch({ enabled: opts.promoEnable !== false });
+    sources.push({ id: "promo-rss", name: "大促/Bug价 RSS", last_fetch_at: now.toISOString(), hits: promoAlerts.length, tripped: false, degraded: false });
+  } catch {
+    sources.push({ id: "promo-rss", name: "大促/Bug价 RSS", last_fetch_at: null, hits: 0, tripped: false, degraded: true });
   }
 
   // ---- Layer 2: selection ----
@@ -409,7 +496,10 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
   }
 
   const trippedRoutes = breaker.trippedRoutes();
-  const sorted = sortDeals(deals).slice(0, 300);
+  const withQuotes = deals.map((d) => attachCoarseQuotes(d, coarseAll));
+  const sorted = sortDeals(withQuotes).slice(0, 300);
+  sources.unshift({ id: "google-rpc", name: "Google Flights RPC", last_fetch_at: now.toISOString(), hits: sorted.filter((d) => !d.stale).length, tripped: trippedRoutes.length > 0, degraded: false, quota_used: quota.used, quota_budget: budget });
+  sources.push({ id: "aviasales-cache", name: "Aviasales 缓存", last_fetch_at: opts.token ? now.toISOString() : null, hits: coarseAll.filter((c) => c.source === "aviasales-cache").length, tripped: false, degraded: !opts.token });
   log(`L3 done: rpcUsed=${quota.used}/${budget}, deals=${sorted.length}, stale=${staleRoutes.length}, softFailures=${softFailures}`);
   return {
     deals: sorted,
@@ -425,5 +515,8 @@ export async function runFunnel(opts: FunnelOptions): Promise<FunnelResult> {
     coarseCalls,
     candidateCount: candidates.length,
     selectedCount: selected.length,
+    sources,
+    promoAlerts,
+    serpapiQuota,
   };
 }

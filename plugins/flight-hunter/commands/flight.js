@@ -1,4 +1,4 @@
-const { runFlight } = await import("../lib/command-lib.js?v=mxgb7vz4");
+const { runFlight } = await import("../lib/command-lib.js?v=mxhbyfn7");
 
 export const name = "flight";
 export const description = "实时查询特价机票：/flight 上海-东京 12/18-12/21（支持单程/往返/多程/开口程）";

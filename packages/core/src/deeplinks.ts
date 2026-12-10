@@ -39,6 +39,7 @@ export function buildDealLinks(req: SearchRequest): DealLinks {
     : `https://www.skyscanner.net/transport/flights/${from}/${to}/${yymmdd(first.date)}/`;
 
   const links: DealLinks = { google: googleQuery.url(), ctrip, qunar, skyscanner };
+  links.fliggy = `https://sjipiao.fliggy.com/flight_search_result.htm?depCity=${encodeURIComponent(cityName(first.from))}&arrCity=${encodeURIComponent(cityName(first.to))}&depDate=${first.date}`;
   if (regionOf(first.to) === "domestic") {
     links.spring = `https://www.ch.com/`;
   }

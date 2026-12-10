@@ -15,7 +15,7 @@ const {
   routeKey,
   searchWithCompleteTimes,
   sortDeals,
-} = await import("./core.bundle.mjs?v=mxgb7vz4");
+} = await import("./core.bundle.mjs?v=mxhbyfn7");
 import { createCache } from "./cache.js";
 import { createSwr } from "./swr.js";
 

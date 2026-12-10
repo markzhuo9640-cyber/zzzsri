@@ -1,4 +1,4 @@
-const { runWeekend } = await import("../lib/command-lib.js?v=mxgb7vz4");
+const { runWeekend } = await import("../lib/command-lib.js?v=mxhbyfn7");
 
 export const name = "flight-weekend";
 export const description = "周末特种兵榜单：周五18:00后出发，周日14:00后/周一07:30前落地上海";

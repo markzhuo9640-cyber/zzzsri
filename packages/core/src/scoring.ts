@@ -49,6 +49,57 @@ export interface EnrichContext {
   history?: HistoryFile | null;
   godLines: Record<Region, number>;
   weekendRules?: WeekendRules;
+  now?: Date;
+}
+
+function beijingToday(now: Date): string {
+  return new Date(now.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+}
+
+export function isDirect(deal: Deal): boolean {
+  return deal.legs.length > 0 && deal.legs.every((l) => l.stops === 0);
+}
+
+export function isRedEye(deal: Deal): boolean {
+  const inRed = (hhmm: string) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+    if (!m) return false;
+    const h = Number(m[1]);
+    return h >= 0 && h < 6;
+  };
+  return deal.legs.some((l) => inRed(l.depart) || inRed(l.arrive));
+}
+
+export function totalDurationMin(deal: Deal): number {
+  return deal.legs.reduce((a, l) => a + (l.durationMin || 0), 0);
+}
+
+export function priceDelta24h(
+  history: HistoryFile | null | undefined,
+  key: string,
+  today: string,
+): number | null {
+  const days = history?.routes[key]?.days;
+  if (!days) return null;
+  const y = new Date(`${today}T00:00:00Z`);
+  y.setUTCDate(y.getUTCDate() - 1);
+  const yesterday = y.toISOString().slice(0, 10);
+  const t = days[today];
+  const yv = days[yesterday];
+  if (t === undefined || yv === undefined) return null;
+  return t - yv;
+}
+
+export function is30dLow(
+  history: HistoryFile | null | undefined,
+  key: string,
+  total: number,
+): boolean {
+  const days = history?.routes[key]?.days;
+  if (!days) return false;
+  const vals = Object.values(days).filter((v) => typeof v === "number" && v > 0);
+  if (vals.length === 0) return false;
+  return total <= Math.min(...vals);
 }
 
 /** Fill baseline / pto / window / score on a raw engine deal. */
@@ -85,25 +136,39 @@ export function enrichDeal(deal: Deal, ctx: EnrichContext): Deal {
   }
 
   const enriched: Deal = { ...deal, baseline, pto, window };
-  enriched.score = scoreDeal(enriched);
+  const now = ctx.now ?? new Date();
+  const today = beijingToday(now);
+  const key = routeKey(deal.origin, deal.destination);
+  enriched.direct = isDirect(deal);
+  enriched.red_eye = isRedEye(deal);
+  enriched.total_duration_min = totalDurationMin(deal);
+  enriched.price_delta_24h = priceDelta24h(ctx.history, key, today);
+  enriched.is_30d_low = is30dLow(ctx.history, key, deal.price.total);
+  enriched.sources = deal.sources ?? [deal.source];
+  enriched.quotes = deal.quotes ?? [{ source: deal.source, price: deal.price.total, currency: deal.price.currency, fetchedAt: deal.verifiedAt }];
+  enriched.multi_source_low = deal.multi_source_low ?? false;
+  enriched.deal_score = scoreDeal(enriched);
+  enriched.score = enriched.deal_score;
   return enriched;
 }
 
 /**
- * Score 0..100:
- *  - discount vs 30d average: up to 50
- *  - god-price bonus: 20
- *  - window fit (weekend/holiday 15, god-exception 10)
- *  - leave efficiency (days off per PTO day): up to 15
+ * v2 deal_score 0..100 (weights 50/30/20):
+ *  - 30d discount: up to 50
+ *  - below region god line: 30 (other god trigger: 15)
+ *  - direct + time-friendly: up to 20
  */
 export function scoreDeal(deal: Deal): number {
   const discount = deal.baseline.discountPct ?? 0;
   let score = (Math.max(0, Math.min(discount, 60)) / 60) * 50;
-  if (deal.baseline.isGodPrice) score += 20;
-  if (deal.window.kind === "weekend" || deal.window.kind === "holiday") score += 15;
-  else if (deal.window.kind === "god-exception") score += 10;
-  const efficiency = Math.min(deal.pto.totalDaysOff / (deal.pto.days + 1), 6);
-  score += (efficiency / 6) * 15;
+  const belowLine = deal.baseline.godLine > 0 && deal.price.total < deal.baseline.godLine;
+  score += belowLine ? 30 : deal.baseline.isGodPrice ? 15 : 0;
+  const direct = deal.direct ?? isDirect(deal);
+  const redEye = deal.red_eye ?? isRedEye(deal);
+  const timeFriendly =
+    !redEye &&
+    (deal.window.kind === "weekend" || deal.window.kind === "holiday" || deal.window.holidayId !== null);
+  score += (direct ? 10 : 0) + (timeFriendly ? 10 : 0);
   return Math.round(Math.max(0, Math.min(100, score)));
 }
 

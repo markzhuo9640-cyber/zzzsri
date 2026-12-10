@@ -2,7 +2,7 @@
  * Hono routes — auto-mounted at /api/plugins/flight-hunter/*
  * Factory style (写法 A): ctx is directly available.
  */
-const { createService, formatDeals } = await import("../lib/service.js?v=mxgb7vz4");
+const { createService, formatDeals } = await import("../lib/service.js?v=mxhbyfn7");
 
 export default function (app, ctx) {
   const svc = createService(ctx);

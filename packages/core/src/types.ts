@@ -19,7 +19,41 @@ export type TripType = "one-way" | "round-trip" | "multi-city" | "open-jaw" | "s
 
 export type WindowKind = "weekend" | "holiday" | "god-exception" | "any";
 
-export type DealSource = "google-rpc" | "aviasales-cache";
+export type DealSource = "google-rpc" | "aviasales-cache" | "serpapi-explore" | "domestic-lowfare";
+
+/** One source's quote for a merged multi-source deal. */
+export interface SourceQuote {
+  source: DealSource;
+  price: number;
+  currency: string;
+  fetchedAt: string;
+  deepLink?: string;
+}
+
+/** Per-source health for meta.sources panel. */
+export interface SourceStatus {
+  id: DealSource | "promo-rss";
+  name: string;
+  last_fetch_at: string | null;
+  hits: number;
+  tripped: boolean;
+  degraded: boolean;
+  quota_used?: number;
+  quota_budget?: number;
+  note?: string;
+}
+
+/** Flash-sale / bug-fare intel from public RSS. */
+export interface PromoAlert {
+  id: string;
+  title: string;
+  url: string;
+  source: string;
+  published_at: string;
+  matched: string[];
+  region?: Region;
+  summary?: string;
+}
 
 /** One flown segment (airport pair). Times are LOCAL to the respective airport. */
 export interface Segment {
@@ -86,6 +120,7 @@ export interface DealLinks {
   qunar: string;
   skyscanner: string;
   spring?: string;
+  fliggy?: string;
 }
 
 export interface Deal {
@@ -100,7 +135,16 @@ export interface Deal {
   baseline: Baseline;
   window: WindowInfo;
   pto: PtoInfo;
-  score: number; // 0..100
+  score: number; // 0..100 (= deal_score, kept for v1 consumers)
+  deal_score?: number; // v2 weighted 50/30/20
+  sources?: DealSource[];
+  quotes?: SourceQuote[];
+  multi_source_low?: boolean;
+  price_delta_24h?: number | null;
+  is_30d_low?: boolean;
+  total_duration_min?: number;
+  direct?: boolean;
+  red_eye?: boolean;
   source: DealSource;
   verifiedAt: string; // ISO datetime
   stale: boolean; // served from last-good snapshot after circuit break
@@ -122,15 +166,19 @@ export interface RunInfo {
 }
 
 export interface LatestSnapshot {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   generatedAt: string;
   run: RunInfo;
+  meta?: { sources: SourceStatus[] };
+  promo_alerts?: PromoAlert[];
   origins: string[];
   deals: Deal[];
   summary: {
     total: number;
     byRegion: Record<Region, number>;
     godPriceCount: number;
+    multiSourceCount?: number;
+    low30dCount?: number;
   };
 }
 
@@ -208,7 +256,7 @@ export interface CoarseCandidate {
   price: number;
   currency: string;
   airline?: string;
-  source: "aviasales-cache";
+  source: DealSource;
 }
 
 export interface CityInfo {

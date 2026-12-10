@@ -1,7 +1,7 @@
 /** Shared command implementations (slash handler + palette execute both delegate here). */
-const { createService, formatDeals } = await import("./service.js?v=mxgb7vz4");
+const { createService, formatDeals } = await import("./service.js?v=mxhbyfn7");
 import { getHostContext } from "./host-context.js";
-const { parseFlightArgs } = await import("./parse.js?v=mxgb7vz4");
+const { parseFlightArgs } = await import("./parse.js?v=mxhbyfn7");
 
 function service(cmdCtx) {
   const ctx = getHostContext() ?? (cmdCtx?.dataDir ? cmdCtx : null);

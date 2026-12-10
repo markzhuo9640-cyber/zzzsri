@@ -68,6 +68,9 @@ jobs:
         if: steps.mode.outputs.mode == 'full'
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          DOMESTIC_LOWFARE_ENABLE: ${{ vars.DOMESTIC_LOWFARE_ENABLE }}
+          PROMO_RSS_ENABLE: ${{ vars.PROMO_RSS_ENABLE }}
           PAGES_OWNER: ${{ github.repository_owner }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
         run: node apps/cloud-runner/dist/run-full.js --prev .prev --out output
@@ -76,6 +79,9 @@ jobs:
         if: steps.mode.outputs.mode == 'incremental'
         env:
           TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+          SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
+          DOMESTIC_LOWFARE_ENABLE: ${{ vars.DOMESTIC_LOWFARE_ENABLE }}
+          PROMO_RSS_ENABLE: ${{ vars.PROMO_RSS_ENABLE }}
           PAGES_OWNER: ${{ github.repository_owner }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
         run: node apps/cloud-runner/dist/run-incremental.js --prev .prev --out output

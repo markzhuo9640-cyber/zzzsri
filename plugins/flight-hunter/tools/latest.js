@@ -1,4 +1,4 @@
-const { createService } = await import("../lib/service.js?v=mxgb7vz4");
+const { createService } = await import("../lib/service.js?v=mxhbyfn7");
 
 export const name = "latest";
 export const description =

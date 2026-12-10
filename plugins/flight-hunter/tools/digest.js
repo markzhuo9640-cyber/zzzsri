@@ -1,4 +1,4 @@
-const { createService } = await import("../lib/service.js?v=mxgb7vz4");
+const { createService } = await import("../lib/service.js?v=mxhbyfn7");
 
 export const name = "digest";
 export const description = "读取云端每日机票日报（本周末说走就走 / 节假日请≤3天 / 破格神价 / 多程开口程捡漏 + PWA 链接）";

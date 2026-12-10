@@ -21,10 +21,13 @@ import {
   type HistoryFile,
   type LatestSnapshot,
   type Region,
+  type SourceStatus,
+  type PromoAlert,
+  type SerpApiQuotaState,
 } from "@flight-hunter/core";
 import { REGIONS } from "@flight-hunter/core";
 import { beijingDate, runFunnel } from "./funnel.js";
-import { emptyHistory, loadPrev, parseCliArgs, writeJson } from "./io.js";
+import { emptyHistory, loadPrev, parseCliArgs, readJson, writeJson } from "./io.js";
 
 export interface RunOptions {
   mode: "full" | "incremental";
@@ -47,10 +50,15 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
   let deals: Deal[];
   let rpcUsed = 0;
   let breaker = { tripped: false, trippedRoutes: [] as string[], note: "" };
+  let sources: SourceStatus[] = [];
+  let promoAlerts: PromoAlert[] = [];
+  let serpapiQuota: SerpApiQuotaState | undefined;
 
   if (opts.offline) {
     deals = pruneExpiredDeals(prev.snapshot?.deals ?? [], today).map((d) => ({ ...d, stale: true }));
     breaker = { tripped: false, trippedRoutes: [], note: "offline 重建：全部沿用上一次快照" };
+    sources = prev.snapshot?.meta?.sources ?? [];
+    promoAlerts = prev.snapshot?.promo_alerts ?? [];
     console.log(`[offline] rebuilt from previous snapshot: ${deals.length} deals`);
   } else {
     const result = await runFunnel({
@@ -61,11 +69,18 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
       proxyUrl: process.env.PROXY_URL || null,
       history: prev.history,
       prevSnapshot: prev.snapshot,
+      serpapiKey: process.env.SERPAPI_KEY ?? "",
+      serpapiQuota: readJson<SerpApiQuotaState>(path.join(opts.prevDir, "serpapi-quota.json")) ?? undefined,
+      domesticEnable: process.env.DOMESTIC_LOWFARE_ENABLE !== "false",
+      promoEnable: process.env.PROMO_RSS_ENABLE !== "false",
       log: (m) => console.log(`[funnel] ${m}`),
     });
     deals = result.deals;
     rpcUsed = result.rpcUsed;
     breaker = result.breaker;
+    sources = result.sources;
+    promoAlerts = result.promoAlerts;
+    serpapiQuota = result.serpapiQuota;
   }
 
   // zero-bloat: hard-delete expired departures
@@ -88,7 +103,7 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
   const byRegion = Object.fromEntries(REGIONS.map((r) => [r, 0])) as Record<Region, number>;
   for (const d of deals) byRegion[d.region]++;
   const snapshot: LatestSnapshot = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     generatedAt: now.toISOString(),
     run: {
       mode: opts.mode,
@@ -97,9 +112,17 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
       rpcBudget: opts.budget ?? (opts.mode === "full" ? 60 : 20),
       breaker,
     },
+    meta: { sources },
+    promo_alerts: promoAlerts,
     origins: ["PVG", "SHA"],
     deals,
-    summary: { total: deals.length, byRegion, godPriceCount: deals.filter((d) => d.baseline.isGodPrice).length },
+    summary: {
+      total: deals.length,
+      byRegion,
+      godPriceCount: deals.filter((d) => d.baseline.isGodPrice).length,
+      multiSourceCount: deals.filter((d) => (d.sources ?? []).length > 1).length,
+      low30dCount: deals.filter((d) => d.is_30d_low).length,
+    },
   };
 
   const digest = renderDigest(snapshot, { pwaUrl, date: today });
@@ -111,6 +134,7 @@ export async function run(opts: RunOptions): Promise<LatestSnapshot> {
   sizes["history_30d.json"] = writeJson(path.join(opts.outDir, "history_30d.json"), history);
   sizes["digest_latest.json"] = writeJson(path.join(opts.outDir, "digest_latest.json"), digest);
   sizes[`digest_${today}.json`] = writeJson(path.join(opts.outDir, `digest_${today}.json`), digest);
+  if (serpapiQuota) writeJson(path.join(opts.outDir, "serpapi-quota.json"), serpapiQuota);
 
   // digest retention: keep newest 7 total (6 old + today)
   const oldNames = [...prev.digests.keys()].filter((n) => n !== `digest_${today}.json`);

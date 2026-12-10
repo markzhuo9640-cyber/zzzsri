@@ -12,6 +12,10 @@ export * from "./scoring.js";
 export * from "./deeplinks.js";
 export * from "./digest.js";
 export * from "./storage.js";
+export * from "./aggregate.js";
+export * from "./sources/serpapi-explore.js";
+export * from "./sources/domestic-lowfare.js";
+export * from "./sources/promo-rss.js";
 
 import presetCalendarJson from "./data/holidays-2027.json" with { type: "json" };
 import godLinesJson from "./data/god-price-lines.json" with { type: "json" };

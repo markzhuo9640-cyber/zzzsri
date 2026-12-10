@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#4f46e5" />
-    <meta name="description" content="上海出发特价机票看板：周末特种兵 / 节假日拼假 / 破格神价，云端每日自动抓取" />
+    <meta name="description" content="上海出发特价机票看板：多源比价、神价排序、周末/节假日拼假、30天走势" />
     <title>特价机票 · Flight Hunter</title>
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" href="./icons/icon-192.png" />
@@ -15,45 +15,57 @@
     <header class="top">
       <div class="top-row">
         <h1>✈️ 特价机票</h1>
-        <button id="refresh" class="icon-btn" title="刷新数据" aria-label="刷新数据">⟳</button>
+        <div class="top-actions">
+          <button id="sources-toggle" class="icon-btn" title="数据源状态">🩺</button>
+          <button id="refresh" class="icon-btn" title="刷新">⟳</button>
+        </div>
       </div>
       <div class="sub-row">
         <span id="updated" class="updated">加载中…</span>
         <span id="source-note" class="source-note"></span>
-        <button id="install" class="install-btn" hidden>📲 添加到主屏幕</button>
       </div>
+      <div id="sources-panel" class="sources-panel" hidden></div>
+      <div id="promo" class="promo" hidden></div>
     </header>
 
-    <nav class="chips" aria-label="窗口筛选">
-      <div class="chip-group" id="window-chips">
-        <button class="chip active" data-window="all">全部</button>
-        <button class="chip" data-window="weekend">🎒 本周末可飞</button>
-        <button class="chip" data-window="holiday3">📅 节假日请≤3天</button>
-        <button class="chip" data-window="god">🔥 破格神价</button>
-      </div>
-      <div class="chip-group" id="region-chips">
-        <button class="chip active" data-region="all">🌏 全部</button>
-        <button class="chip" data-region="domestic">国内</button>
-        <button class="chip" data-region="jp_kr_hk_mo_tw">日韩港澳台</button>
-        <button class="chip" data-region="sea">东南亚</button>
-        <button class="chip" data-region="anz">澳新</button>
-        <button class="chip" data-region="eu_us">欧美</button>
-      </div>
-    </nav>
+    <nav class="chips" id="capsules" aria-label="时间段"></nav>
+
+    <div class="toolbar">
+      <select id="sort" class="sel" aria-label="排序"></select>
+      <select id="region" class="sel" aria-label="大区">
+        <option value="all">全部大区</option>
+        <option value="domestic">国内</option>
+        <option value="jp_kr_hk_mo_tw">日韩港澳台</option>
+        <option value="sea">东南亚</option>
+        <option value="anz">澳新</option>
+        <option value="eu_us">欧美</option>
+      </select>
+      <select id="pto" class="sel" aria-label="请假档位">
+        <option value="all">全部请假</option>
+        <option value="zero">零请假周末</option>
+        <option value="le3">请假≤3天</option>
+        <option value="god45">请4-5天破格</option>
+      </select>
+      <select id="origin" class="sel" aria-label="出发机场">
+        <option value="all">不限机场</option>
+        <option value="PVG">PVG 浦东</option>
+        <option value="SHA">SHA 虹桥</option>
+      </select>
+      <label class="chk"><input type="checkbox" id="direct" />仅直飞</label>
+      <label class="chk"><input type="checkbox" id="redeye" />剔红眼</label>
+      <label class="chk"><input type="checkbox" id="favonly" />仅收藏</label>
+      <label class="budget">预算 <span id="budget-label">不限</span>
+        <input type="range" id="budget" min="500" max="20000" step="100" value="20000" />
+      </label>
+      <input type="search" id="search" class="search" placeholder="搜索城市/国家/机场代码…" />
+    </div>
 
     <main>
       <div id="count" class="count"></div>
-      <section id="chart-panel" class="chart-panel" hidden>
-        <div class="chart-head">
-          <h2 id="chart-title">30 天价格趋势</h2>
-          <button id="chart-close" class="icon-btn" aria-label="关闭趋势图">✕</button>
-        </div>
-        <div id="chart-body"></div>
-      </section>
       <section id="deals" class="deals" aria-live="polite"></section>
       <div id="empty" class="empty" hidden>
         <p>🪂 当前筛选下暂无好价</p>
-        <p class="hint">试试切换「全部」，或等待明早 06:00 云端更新</p>
+        <p class="hint">试试切换「全部」或放宽预算/筛选</p>
       </div>
       <div id="error" class="error" hidden>
         <p>⚠️ 数据加载失败</p>
@@ -62,16 +74,13 @@
     </main>
 
     <footer class="foot">
-      <span id="breaker-note"></span>
-      <span>数据：Google Flights RPC + Aviasales 缓存 · 每日 06:00 / 17:30 云端更新 · 100% 免费开源</span>
+      <span>多源比价 · 神价排序 · 拼假决策 · 每日云端更新 · 100% 免费开源</span>
     </footer>
 
     <script type="module" src="./src/main.ts"></script>
     <script>
       if ("serviceWorker" in navigator) {
-        window.addEventListener("load", () => {
-          navigator.serviceWorker.register("./sw.js").catch(() => {});
-        });
+        window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
       }
     </script>
   </body>

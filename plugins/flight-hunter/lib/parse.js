@@ -3,7 +3,7 @@
  * into a structured SearchRequest. Also accepts IATA codes and multi-city
  * chains like "上海-悉尼-墨尔本-上海 12/18 12/24 12/30".
  */
-const { CITY_POOL } = await import("./core.bundle.mjs?v=mxgb7vz4");
+const { CITY_POOL } = await import("./core.bundle.mjs?v=mxhbyfn7");
 
 const NAME_TO_CODE = new Map();
 for (const c of CITY_POOL) {

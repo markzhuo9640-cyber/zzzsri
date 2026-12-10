@@ -15,6 +15,11 @@ const fastGate = () =>
     clock: { now: () => Date.now(), sleep: async () => {} },
   });
 
+const noNet = {
+  domesticFetch: (async () => []) as any,
+  promoFetch: (async () => []) as any,
+};
+
 function fakeDeal(req: SearchRequest): Deal {
   const out = req.legs[0]!;
   const back = req.legs[req.legs.length - 1]!;
@@ -136,6 +141,7 @@ describe("funnel budget & breaker carry-over", () => {
       budget: 60,
       search,
       gate: fastGate(),
+      ...noNet,
       prevSnapshot: {
         schemaVersion: 1,
         generatedAt: NOW.toISOString(),
@@ -161,7 +167,7 @@ describe("funnel budget & breaker carry-over", () => {
 
   it("incremental run stays within 20 RPC and skips specials", async () => {
     const { search, calls } = makeFakeSearch();
-    const result = await runFunnel({ mode: "incremental", now: NOW, budget: 20, search, gate: fastGate() });
+    const result = await runFunnel({ mode: "incremental", now: NOW, budget: 20, search, gate: fastGate(), ...noNet });
     expect(result.rpcUsed).toBeLessThanOrEqual(20);
     expect(calls.every((r) => r.tripType === "round-trip")).toBe(true);
   }, 30000);
@@ -175,7 +181,7 @@ describe("funnel budget & breaker carry-over", () => {
       }
       return [fakeDeal(req)];
     }) as unknown as typeof import("@flight-hunter/core").searchWithCompleteTimes;
-    const result = await runFunnel({ mode: "full", now: NOW, budget: 4, search, gate: fastGate() });
+    const result = await runFunnel({ mode: "full", now: NOW, budget: 4, search, gate: fastGate(), ...noNet });
     expect(result.rpcUsed).toBe(4);
     expect(result.deals.some((d) => d.tripType === "split-ticket")).toBe(true);
     const combo = result.deals.find((d) => d.tripType === "split-ticket")!;
@@ -187,4 +193,34 @@ describe("funnel budget & breaker carry-over", () => {
     expect(beijingDate(new Date("2026-11-19T22:00:00Z"))).toBe("2026-11-20");
     expect(beijingDate(new Date("2026-11-19T15:59:00Z"))).toBe("2026-11-19");
   });
+});
+
+describe("multi-source end-to-end (injected adapters)", () => {
+  it("merges explore+domestic quotes onto RPC deal and reports source health + promo", async () => {
+    const { search } = makeFakeSearch();
+    const exploreFetch = (async () => [
+      { origin: "PVG", destination: "PEK", region: "domestic" as const, departDate: "", price: 900, currency: "CNY", source: "serpapi-explore" as const },
+    ]) as any;
+    const domesticFetch = (async () => [
+      { origin: "PVG", destination: "PEK", region: "domestic" as const, departDate: "2026-11-20", price: 800, currency: "CNY", source: "domestic-lowfare" as const },
+    ]) as any;
+    const promoFetch = (async () => [
+      { id: "p1", title: "Shanghai bug fare", url: "https://x", source: "SecretFlying", published_at: "2026-11-19T00:00:00Z", matched: ["shanghai"] },
+    ]) as any;
+    const result = await runFunnel({
+      mode: "full", now: NOW, budget: 6, search, gate: fastGate(),
+      serpapiKey: "test-key", exploreFetch, domesticFetch, promoFetch,
+    });
+    const can = result.deals.find((d) => d.destination === "PEK" && !d.stale);
+    expect(can).toBeTruthy();
+    expect((can!.quotes ?? []).length).toBeGreaterThanOrEqual(3);
+    expect(can!.sources).toContain("serpapi-explore");
+    expect(can!.sources).toContain("domestic-lowfare");
+    expect(can!.multi_source_low).toBe(false); // RPC price higher than coarse
+    const serp = result.sources.find((s) => s.id === "serpapi-explore")!;
+    expect(serp.degraded).toBe(false);
+    expect(serp.hits).toBeGreaterThan(0);
+    expect(result.promoAlerts).toHaveLength(1);
+    expect(result.sources.find((s) => s.id === "promo-rss")!.hits).toBe(1);
+  }, 30000);
 });
