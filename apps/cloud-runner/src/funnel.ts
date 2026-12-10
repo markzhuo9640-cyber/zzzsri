@@ -105,7 +105,17 @@ export function generateCandidates(opts: {
 }): Candidate[] {
   const bj = beijingNow(opts.now);
   const today = beijingDate(opts.now);
-  const weekends = upcomingWeekends(bj, opts.mode === "full" ? 2 : 1);
+  // full: one weekend sample per month across the next 12 months; incremental: nearest only
+  let weekends = upcomingWeekends(bj, opts.mode === "full" ? 53 : 1);
+  if (opts.mode === "full") {
+    const seenMonth = new Set<string>();
+    weekends = weekends.filter((w) => {
+      const m = w.friday.slice(0, 7);
+      if (seenMonth.has(m)) return false;
+      seenMonth.add(m);
+      return true;
+    }).slice(0, 12);
+  }
   const pool =
     opts.mode === "full" ? poolForDay(bj.getUTCDay()) : poolForDay(bj.getUTCDay()).filter((c) => c.priority);
   const out: Candidate[] = [];
@@ -133,8 +143,9 @@ export function generateCandidates(opts: {
     }
   }
 
-  // holiday windows: festivals starting within the next 60 days
-  const horizon = new Date(bj.getTime() + 60 * 86400_000).toISOString().slice(0, 10);
+  // holiday windows: full scans all festivals in the next 12 months; incremental 60 days
+  const horizonDays = opts.mode === "full" ? 365 : 60;
+  const horizon = new Date(bj.getTime() + horizonDays * 86400_000).toISOString().slice(0, 10);
   for (const fest of opts.calendar.festivals) {
     if (fest.end < today || fest.start > horizon) continue;
     const windows = holidayWindows(opts.calendar, fest, 3).slice(0, 3);
@@ -169,27 +180,37 @@ export function selectCandidates(
     const discount = c.cachePrice && avg ? ((avg - c.cachePrice) / avg) * 100 : 0;
     c.rank = discount + (c.kind === "weekend" ? 10 : 5);
   }
-  const byRegion = new Map<Region, Candidate[]>();
-  for (const r of REGIONS) byRegion.set(r, []);
+  // Bucket by departure month, then by region (rank-sorted) so selection spreads
+  // across the whole year AND across regions, not just the nearest weekend.
+  const byMonth = new Map<string, Map<Region, Candidate[]>>();
   for (const c of [...candidates].sort((a, b) => b.rank - a.rank)) {
-    byRegion.get(c.region)!.push(c);
+    const m = c.departDate.slice(0, 7);
+    if (!byMonth.has(m)) byMonth.set(m, new Map(REGIONS.map((r) => [r, []])));
+    byMonth.get(m)!.get(c.region)!.push(c);
   }
-  // round-robin across regions so every region gets coverage
+  const months = [...byMonth.keys()].sort();
   const selected: Candidate[] = [];
   const used = new Set<string>();
+  const keyOf = (c: Candidate) => `${c.origin}-${c.destination}-${c.departDate}-${c.returnDate}`;
   let progress = true;
+  let round = 0;
   while (selected.length < slots && progress) {
     progress = false;
-    for (const r of REGIONS) {
-      if (selected.length >= slots) break;
-      const list = byRegion.get(r)!;
-      const next = list.find((c) => !used.has(`${c.origin}-${c.destination}-${c.departDate}-${c.returnDate}`));
-      if (next) {
-        used.add(`${next.origin}-${next.destination}-${next.departDate}-${next.returnDate}`);
-        selected.push(next);
-        progress = true;
+    months.forEach((m, mi) => {
+      if (selected.length >= slots) return;
+      // rotate region start per month+round so all regions get coverage across the year
+      const order = REGIONS.map((_, i) => REGIONS[(i + mi + round) % REGIONS.length]!);
+      for (const r of order) {
+        if (selected.length >= slots) break;
+        const next = byMonth.get(m)!.get(r)!.find((c) => !used.has(keyOf(c)));
+        if (next) {
+          used.add(keyOf(next));
+          selected.push(next);
+          progress = true;
+        }
       }
-    }
+    });
+    round++;
   }
   return selected;
 }

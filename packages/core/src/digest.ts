@@ -51,7 +51,7 @@ export function pickDigestSections(snapshot: LatestSnapshot, topN = 5): DigestFi
   const deals = snapshot.deals;
   const weekend = sortDeals(deals.filter((d) => d.window.kind === "weekend")).slice(0, topN);
   const holiday3 = sortDeals(
-    deals.filter((d) => d.window.kind === "holiday" && d.pto.days <= 3),
+    deals.filter((d) => d.window.holidayId !== null && d.pto.days <= 3),
   ).slice(0, topN);
   const godPrice = sortDeals(deals.filter((d) => d.baseline.isGodPrice)).slice(0, topN);
   const multiCity = sortDeals(

@@ -73,16 +73,15 @@ export function enrichDeal(deal: Deal, ctx: EnrichContext): Deal {
       : { days: 0, totalDaysOff: 0, label: "请0休0" };
 
   let window: Deal["window"] = { kind: "any", holidayId: null };
+  const festival =
+    first && last ? overlappingFestival(ctx.calendar, first.date, last.arriveDate) : null;
+  const holidayId = festival?.id ?? null;
   if (fitsWeekendWindow(deal, ctx.weekendRules ?? DEFAULT_WEEKEND_RULES)) {
-    window = { kind: "weekend", holidayId: null };
-  } else {
-    const festival =
-      first && last ? overlappingFestival(ctx.calendar, first.date, last.arriveDate) : null;
-    if (festival && pto.days <= NORMAL_PTO_LIMIT) {
-      window = { kind: "holiday", holidayId: festival.id };
-    } else if (baseline.isGodPrice && pto.days <= GOD_PTO_LIMIT) {
-      window = { kind: "god-exception", holidayId: festival?.id ?? null };
-    }
+    window = { kind: "weekend", holidayId };
+  } else if (festival && pto.days <= NORMAL_PTO_LIMIT) {
+    window = { kind: "holiday", holidayId };
+  } else if (baseline.isGodPrice && pto.days <= GOD_PTO_LIMIT) {
+    window = { kind: "god-exception", holidayId };
   }
 
   const enriched: Deal = { ...deal, baseline, pto, window };
